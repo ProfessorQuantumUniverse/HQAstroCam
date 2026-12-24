@@ -179,6 +179,10 @@ Distributed under the **GPL-3.0 License**. See `LICENSE` for more information.
 
 <p align="center">Made with ❤️ and 🔭 for the Astrophotography Community by Lorenzo Bay-Müller </p>
 
+<p align="center">
+  <a href="https://ko-fi.com/professorquantumuniverse"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi" height="30"></a>
+</p>
+
 ### © Lorenzo Bay-Müller 2026 ⸻> any future year you currently might have!
 
 ![HQAstroCam](https://socialify.git.ci/ProfessorQuantumUniverse/HQAstroCam/image?description=1&forks=1&issues=1&language=1&name=1&owner=1&pattern=Circuit+Board&pulls=1&stargazers=1&theme=Dark)
