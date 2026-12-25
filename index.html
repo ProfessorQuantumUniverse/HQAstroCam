@@ -3,7 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HQAstroCam | Gateway to the Stars</title>
+    <title>HQAstroCam: astrophotography with the Raspberry Pi HQ Camera</title>
+    <meta name="description" content="Free, open-source astrophotography software for the Raspberry Pi HQ Camera (IMX477). Long exposures, RAW sequences, lucky imaging and a red night vision mode, controlled from your phone's browser.">
+    <link rel="canonical" href="https://professorquantumuniverse.github.io/HQAstroCam/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://professorquantumuniverse.github.io/HQAstroCam/">
+    <meta property="og:title" content="HQAstroCam: astrophotography with the Raspberry Pi HQ Camera">
+    <meta property="og:description" content="Turn a Raspberry Pi into a standalone astro camera with long exposures, RAW sequences and lucky imaging.">
+    <meta property="og:image" content="https://raw.githubusercontent.com/ProfessorQuantumUniverse/HQAstroCam/main/assets/Banner_option2.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"HQAstroCam","applicationCategory":"MultimediaApplication","operatingSystem":"Raspberry Pi OS","license":"https://www.gnu.org/licenses/gpl-3.0","url":"https://professorquantumuniverse.github.io/HQAstroCam/","author":{"@type":"Person","name":"Lorenzo Bay-Müller"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+    </script>
     <!-- Google Fonts: Space Grotesk for headings, Inter for clean text -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -307,6 +318,8 @@
             </div>
         </header>
 
+        <img src="https://raw.githubusercontent.com/ProfessorQuantumUniverse/HQAstroCam/main/assets/main_ui.png" alt="HQAstroCam in the browser with live view, histogram and exposure controls (demo mode)" width="1440" height="900" style="width:100%;height:auto;border-radius:12px;border:1px solid var(--border)">
+
         <!-- Features Grid -->
         <section id="features" class="features">
             <h2 class="section-title">Engineered for the Dark Sky</h2>
@@ -314,7 +327,7 @@
                 <div class="card">
                     <div class="card-icon">🔴</div>
                     <h3>Night-Vision UI</h3>
-                    <p>A deep-navy interface with a one-click <strong>Dim/Red Mode</strong> ensures your eyes stay dark-adapted while observing in the field.</p>
+                    <p>One tap turns the whole interface, live view included, <strong>purely red</strong>, so your eyes stay dark-adapted.</p>
                 </div>
                 <div class="card">
                     <div class="card-icon">📡</div>
@@ -324,12 +337,12 @@
                 <div class="card">
                     <div class="card-icon">📸</div>
                     <h3>Uncompressed RAW</h3>
-                    <p>Extract every photon. Capture uncompressed <strong>RAW (DNG)</strong> files alongside high-quality JPEGs at full 12.3MP resolution.</p>
+                    <p>Extract every photon. Take <strong>sequences of RAW (DNG)</strong> lights, darks, flats and bias frames at full 12.3MP resolution, ready for stacking.</p>
                 </div>
                 <div class="card">
                     <div class="card-icon">🎥</div>
                     <h3>Lucky Imaging</h3>
-                    <p>Record high-framerate H.264 MP4 videos (up to 60fps) to "beat the seeing" for stunning planetary and lunar stacking workflows.</p>
+                    <p>Record high-framerate H.264 MP4 videos (1080p at 50 fps, cropped up to 100 fps) to "beat the seeing" for stunning planetary and lunar stacking workflows.</p>
                 </div>
                 <div class="card">
                     <div class="card-icon">⏳</div>
@@ -339,7 +352,7 @@
                 <div class="card">
                     <div class="card-icon">🌌</div>
                     <h3>Astro-Presets</h3>
-                    <p>Forget manual tweaking in the dark. Built-in 1-click tailored presets for Deep Sky, Planetary/Moon, Milky Way, and Lucky Imaging.</p>
+                    <p>Forget manual tweaking in the dark. Presets for deep sky, Moon and planets, Milky Way and lucky imaging, plus your own. A focus meter and sensor zoom get the stars sharp.</p>
                 </div>
             </div>
         </section>
@@ -354,7 +367,7 @@
                     <div class="dot green"></div>
                 </div>
                 <div class="terminal-body">
-                    <span class="comment"># 1. SSH into your Raspberry Pi running Debian 13 (Trixie) or Bookworm</span><br>
+                    <span class="comment"># 1. SSH into your Raspberry Pi running Raspberry Pi OS (Bookworm or Trixie)</span><br>
                     <span class="comment"># 2. Clone the repository and run the automated installer</span><br><br>
                     
                     <span class="command">git clone https://github.com/ProfessorQuantumUniverse/HQAstroCam.git</span><br>
