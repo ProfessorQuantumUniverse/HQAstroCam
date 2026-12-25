@@ -282,11 +282,50 @@ run_install() {
   script="${FAKE_ROOT}/etc/NetworkManager/dispatcher.d/90-astrocam-hotspot"
   # Check shebang
   head -1 "$script" | grep -q "bash"
-  # Check that the hotspot-enable nmcli call is present
-  grep -Fq 'nmcli dev wifi hotspot' "$script"
-  # Check that the script exits early when an interface comes UP (correct
-  # guard: hotspot is only enabled when no connection is active on DOWN/offline)
-  grep -Fq '[[ "$ACTION" == "up" ]] && exit 0' "$script"
+  # Only a lost connection matters, and NetworkManager must not be blocked
+  grep -Fq '[[ "$2" == "down" ]] || exit 0' "$script"
+  grep -Fq 'systemctl --no-block start astrocam-hotspot.service' "$script"
+  bash -n "$script"
+}
+
+@test "hotspot script: starts the hotspot only without a connection" {
+  run_install
+  [ "$status" -eq 0 ]
+  script="${FAKE_ROOT}/usr/local/sbin/astrocam-hotspot"
+  [ -x "$script" ]
+  sed -i "s#/etc/astrocam.conf#${FAKE_ROOT}/etc/astrocam.conf#" "$script"
+  printf '#!/bin/bash\nexit 0\n' > "${FAKE_BIN}/sleep"
+  cat > "${FAKE_BIN}/nmcli" << STUB
+#!/bin/bash
+if [[ "\$1" == "-t" ]]; then cat "${FAKE_ROOT}/state"; else echo "\$@" > "${FAKE_ROOT}/call"; fi
+STUB
+  chmod +x "${FAKE_BIN}"/*
+
+  printf 'connected\nconnected (externally)\n' > "${FAKE_ROOT}/state"
+  "$script" 10
+  [ ! -f "${FAKE_ROOT}/call" ]
+
+  printf 'disconnected\nconnected (externally)\n' > "${FAKE_ROOT}/state"
+  "$script" 10
+  grep -q "dev wifi hotspot ifname wlan0 con-name Hotspot ssid HQAstroCam" "${FAKE_ROOT}/call"
+}
+
+@test "update: a second run keeps name and password" {
+  export ASTROCAM_SSID="My Sky Pi"
+  run_install
+  [ "$status" -eq 0 ]
+  before="$(cat "${FAKE_ROOT}/etc/astrocam.conf")"
+  unset ASTROCAM_SSID
+  run_install
+  [ "$status" -eq 0 ]
+  [ "$(cat "${FAKE_ROOT}/etc/astrocam.conf")" = "$before" ]
+}
+
+@test "password: too short for WPA2 is refused" {
+  export ASTROCAM_HOTSPOT_PW="short"
+  run_install
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"at least 8 characters"* ]]
 }
 
 # ===========================================================================

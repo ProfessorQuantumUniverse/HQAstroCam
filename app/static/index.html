@@ -1,125 +1,216 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0f">
   <title>HQAstroCam</title>
-  <link rel="stylesheet" href="/static/css/style.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>" />
+  <link rel="icon" href="/icon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/css/style.css">
+  <script>
+    // Before the first paint, so that a reload at night never flashes the bright theme.
+    try { if (localStorage.night === '1') document.documentElement.dataset.night = ''; } catch {}
+  </script>
+  <script type="module" src="/js/app.js"></script>
 </head>
 <body>
-  <!-- ================================================================== -->
-  <!-- TOP BAR -->
-  <!-- ================================================================== -->
-  <header id="topbar">
-    <div class="topbar-left">
-      <span class="logo">🔭 HQAstroCam</span>
-      <span id="rec-badge" class="hidden">⏺ REC</span>
-    </div>
-    <div class="topbar-center" id="status-bar">
-      <span id="sys-temp">…</span>
-      <span class="sep">|</span>
-      <span id="sys-disk">…</span>
-    </div>
-    <div class="topbar-right">
-      <button class="icon-btn" id="btn-network" title="Network settings">📡</button>
-      <button class="icon-btn" id="btn-files-toggle" title="Toggle file browser">📂</button>
-      <button class="icon-btn" id="btn-dim" title="Toggle red-dim mode">🔴</button>
-    </div>
-  </header>
+<svg class="sprite" aria-hidden="true">
+  <filter id="red-only" color-interpolation-filters="sRGB">
+    <feColorMatrix values=".4 .45 .15 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/>
+  </filter>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-images" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11M3 17l4-4 3 3 2-2 5 5"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4 4 0 0 1 5.4 0M12 20h.01"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 8v5M8 10.5h5"/></symbol>
+  <symbol id="i-reticle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></symbol>
+  <symbol id="i-histogram" viewBox="0 0 24 24"><path d="M3 20h18M5 20v-4M9 20V9M13 20V5M17 20v-8M20 20v-3"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></symbol>
+  <symbol id="i-raw" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16"/></symbol>
+</svg>
 
-  <!-- ================================================================== -->
-  <!-- NETWORK MODAL -->
-  <!-- ================================================================== -->
-  <div id="network-modal" class="modal hidden">
-    <div class="modal-box">
-      <h2>📡 Network Settings</h2>
-      <div id="net-status-block"></div>
+<header class="topbar">
+  <h1><img src="/icon.svg" alt="" width="26" height="26">HQAstroCam</h1>
+  <p class="health" id="health"></p>
+  <nav>
+    <button class="ghost" id="open-gallery"><svg><use href="#i-images"/></svg><span>Captures</span></button>
+    <button class="ghost" id="open-connection"><svg><use href="#i-wifi"/></svg><span>Connection</span></button>
+    <button class="ghost" id="night" aria-pressed="false"><svg><use href="#i-moon"/></svg><span>Night vision</span></button>
+  </nav>
+</header>
 
-      <div class="net-section">
-        <button class="btn btn-danger" id="btn-hotspot">Enable Hotspot</button>
-        <p class="hint">Creates Wi-Fi: <strong id="hotspot-ssid">HQAstroCam</strong>
-           &nbsp;PW: <strong id="hotspot-password">…</strong></p>
-      </div>
+<p class="notice" id="notice" role="status" hidden></p>
 
-      <div class="net-section">
-        <h3>Connect to WiFi</h3>
-        <button class="btn btn-secondary" id="btn-scan">Scan Networks</button>
-        <select id="wifi-list" size="4" style="width:100%;margin-top:6px;">
-          <option value="">— scan first —</option>
-        </select>
-        <input type="password" id="wifi-password" placeholder="Password" style="width:100%;margin-top:6px;" />
-        <button class="btn btn-primary" id="btn-wifi-connect" style="margin-top:6px;">Connect</button>
-      </div>
-
-      <button class="btn btn-secondary" id="btn-net-close" style="margin-top:12px;">Close</button>
-    </div>
-  </div>
-
-  <!-- ================================================================== -->
-  <!-- MAIN LAYOUT -->
-  <!-- ================================================================== -->
-  <main id="main-layout">
-
-    <!-- LEFT PANEL – Camera Settings -->
-    <aside id="settings-panel">
-      <h2>⚙️ Camera Settings</h2>
-
-      <!-- Presets -->
-      <div class="section-label">Preset</div>
-      <div id="presets-container"></div>
-
-      <!-- Controls -->
-      <div class="section-label" style="margin-top:14px;">Controls</div>
-      <div id="controls-container"></div>
-
-      <button class="btn btn-primary" id="btn-apply" style="margin-top:14px;width:100%;">Apply Settings</button>
-    </aside>
-
-    <!-- CENTER – Preview + Capture -->
-    <section id="preview-section">
-      <div id="preview-wrapper">
-        <img id="preview-img" src="/stream" alt="Live Preview" />
-        <div id="preview-overlay">
-          <span id="overlay-exposure"></span>
-          <span id="overlay-gain"></span>
+<main>
+  <section class="stage" aria-label="Live view">
+    <div class="view" id="view">
+      <div class="frame" id="frame">
+        <img id="live" alt="Live camera view">
+        <svg class="reticle" id="reticle" viewBox="0 0 400 300" preserveAspectRatio="none" hidden aria-hidden="true">
+          <path d="M200 0v135M200 165v135M0 150h185M215 150h185"/>
+          <path class="thirds" d="M133.3 0v300M266.7 0v300M0 100h400M0 200h400"/>
+        </svg>
+        <div class="hud" id="hud"></div>
+        <canvas class="histogram" id="histogram" width="256" height="80" hidden role="img" aria-label="Histogram of the live view"></canvas>
+        <div class="focus" id="focus" hidden>
+          <div><b id="focus-value">–</b> <span>of best focus</span></div>
+          <progress id="focus-meter" max="100" value="0" aria-label="Focus compared to the best so far"></progress>
+          <button class="link" id="focus-reset">Reset</button>
+        </div>
+        <div class="progress" id="progress" hidden>
+          <img id="progress-shot" alt="Last frame of the sequence" hidden>
+          <div>
+            <strong id="progress-title"></strong>
+            <span id="progress-detail"></span>
+            <progress id="progress-bar" max="1" value="0" aria-label="Progress"></progress>
+          </div>
         </div>
       </div>
+      <div class="tools" role="toolbar" aria-label="Live view tools">
+        <button id="zoom" title="Magnify the live view (Z)"><svg><use href="#i-zoom"/></svg><span id="zoom-value">1×</span></button>
+        <button id="tool-reticle" title="Reticle (R)" aria-label="Reticle" aria-pressed="false"><svg><use href="#i-reticle"/></svg></button>
+        <button id="tool-histogram" title="Histogram (H)" aria-label="Histogram" aria-pressed="false"><svg><use href="#i-histogram"/></svg></button>
+        <button id="tool-focus" title="Focus meter (F)" aria-label="Focus meter" aria-pressed="false"><svg><use href="#i-focus"/></svg></button>
+        <button id="tool-fullscreen" title="Full screen" aria-label="Full screen"><svg><use href="#i-expand"/></svg></button>
+      </div>
+    </div>
 
-      <!-- Capture controls -->
-      <div id="capture-controls">
-        <div class="capture-row">
-          <label class="checkbox-label">
-            <input type="checkbox" id="chk-raw" /> Save RAW (DNG)
-          </label>
-        </div>
-        <div class="capture-row">
-          <button class="btn btn-primary big-btn" id="btn-capture">📸 Capture Photo</button>
-        </div>
-        <div class="capture-row">
-          <button class="btn btn-danger big-btn" id="btn-record">⏺ Start Video</button>
-          <select id="fps-select" title="Frames per second">
-            <option value="5">5 fps</option>
-            <option value="10">10 fps</option>
-            <option value="15">15 fps</option>
-            <option value="25" selected>25 fps</option>
-            <option value="30">30 fps</option>
-            <option value="60">60 fps</option>
+    <form class="shutter" id="shutter">
+      <fieldset class="segments" id="modes">
+        <legend class="sr">What to capture</legend>
+        <label><input type="radio" name="mode" value="photo" checked><span>Photo</span></label>
+        <label><input type="radio" name="mode" value="sequence"><span>Sequence</span></label>
+        <label><input type="radio" name="mode" value="video"><span>Video</span></label>
+      </fieldset>
+      <div class="options" id="options">
+        <label data-mode="sequence">Type
+          <select id="seq-type">
+            <option value="light">Light</option><option value="dark">Dark</option>
+            <option value="flat">Flat</option><option value="bias">Bias</option>
           </select>
-        </div>
-        <div id="capture-feedback" class="capture-feedback hidden"></div>
+        </label>
+        <label data-mode="sequence">Frames <input id="seq-count" type="number" min="1" max="9999" value="20" required></label>
+        <label data-mode="sequence">Pause (s) <input id="seq-interval" type="number" min="0" max="3600" step="0.5" value="0" required></label>
+        <label data-mode="photo sequence" class="check"><input id="raw" type="checkbox"><span>Save RAW (DNG)</span></label>
+        <label data-mode="video">Frame rate
+          <select id="video-fps">
+            <option value="10">10 fps</option><option value="25">25 fps</option>
+            <option value="30" selected>30 fps</option><option value="50">50 fps</option>
+            <option value="60">60 fps, cropped</option><option value="100">100 fps, cropped</option>
+          </select>
+        </label>
+        <label data-mode="video">Stop after
+          <select id="video-duration">
+            <option value="0">Manually</option><option value="30">30 s</option>
+            <option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option>
+          </select>
+        </label>
+        <p class="estimate" id="estimate"></p>
       </div>
+      <button class="fire" id="fire">Take photo</button>
+    </form>
+  </section>
+
+  <aside class="panel" aria-label="Camera settings">
+    <section>
+      <div class="head"><h2>Presets</h2><button class="link" id="save-preset">Save current</button></div>
+      <div class="presets" id="presets"></div>
     </section>
+    <section>
+      <h2>Exposure</h2>
+      <div id="controls-exposure"></div>
+    </section>
+    <section>
+      <h2>Colour</h2>
+      <div id="controls-colour"></div>
+    </section>
+    <section id="section-focus">
+      <h2>Focus</h2>
+      <div id="controls-focus"></div>
+    </section>
+    <details>
+      <summary>Image processing</summary>
+      <p class="hint">Applies to JPEG, video and the live view. RAW files stay untouched.</p>
+      <div id="controls-image"></div>
+    </details>
+  </aside>
+</main>
 
-    <!-- RIGHT PANEL – File Browser -->
-    <aside id="files-panel">
-      <h2>📂 Captures</h2>
-      <button class="btn btn-secondary" id="btn-refresh-files" style="width:100%;margin-bottom:8px;">Refresh</button>
-      <div id="files-list"></div>
-    </aside>
+<dialog class="sheet wide" id="gallery" aria-labelledby="gallery-title">
+  <header>
+    <h2 id="gallery-title">Captures</h2>
+    <button class="ghost" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  </header>
+  <div class="bar">
+    <fieldset class="segments" id="gallery-filter">
+      <legend class="sr">Show</legend>
+      <label><input type="radio" name="filter" value="all" checked><span>All</span></label>
+      <label><input type="radio" name="filter" value="image"><span>Photos</span></label>
+      <label><input type="radio" name="filter" value="raw"><span>RAW</span></label>
+      <label><input type="radio" name="filter" value="video"><span>Videos</span></label>
+    </fieldset>
+    <button id="select-all">Select all</button>
+    <span class="grow" id="selection"></span>
+    <button id="zip" disabled>Download ZIP</button>
+    <button class="danger" id="delete" disabled>Delete</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="gallery-empty" hidden></p>
+  <button id="more" hidden>Show more</button>
+</dialog>
 
-  </main>
+<dialog class="lightbox" id="lightbox" aria-label="Capture">
+  <div class="media" id="lightbox-media"></div>
+  <footer>
+    <button class="ghost" id="lightbox-prev" aria-label="Newer"><svg><use href="#i-prev"/></svg></button>
+    <button class="ghost" id="lightbox-next" aria-label="Older"><svg><use href="#i-next"/></svg></button>
+    <span class="grow" id="lightbox-name"></span>
+    <a class="button" id="lightbox-download" download>Download</a>
+    <button class="ghost" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  </footer>
+</dialog>
 
-  <script src="/static/js/app.js"></script>
+<dialog class="sheet" id="connection" aria-labelledby="connection-title">
+  <header>
+    <h2 id="connection-title">Connection</h2>
+    <button class="ghost" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+  </header>
+  <dl id="net-status"></dl>
+  <section>
+    <h3>Hotspot</h3>
+    <p class="hint">Switching disconnects devices that use the current Wi-Fi. Note these details, join the hotspot and open <b>http://10.42.0.1:8080</b>.</p>
+    <dl id="hotspot-details"></dl>
+    <button id="hotspot">Turn on hotspot</button>
+  </section>
+  <section>
+    <h3>Join a Wi-Fi network</h3>
+    <button id="scan">Search for networks</button>
+    <form id="wifi" hidden>
+      <div class="networks" id="networks"></div>
+      <label>Password <input id="wifi-password" type="password" maxlength="63" autocomplete="off"></label>
+      <button class="primary" id="wifi-join">Join</button>
+    </form>
+  </section>
+  <section>
+    <h3>Raspberry Pi</h3>
+    <p class="hint">Shut down before unplugging, or the SD card may be damaged.</p>
+    <div class="row"><button id="poweroff" class="danger">Shut down</button><button id="reboot">Restart</button></div>
+  </section>
+</dialog>
+
+<dialog class="sheet small" id="ask">
+  <form method="dialog">
+    <p id="ask-text"></p>
+    <input id="ask-input" maxlength="40" aria-labelledby="ask-text" autocomplete="off" hidden>
+    <div class="row end"><button value="" formnovalidate>Cancel</button><button class="primary" id="ask-ok" value="ok">OK</button></div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" role="status" popover="manual"></div>
 </body>
 </html>
