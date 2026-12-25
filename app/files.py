@@ -55,30 +55,42 @@ class CaptureStore:
                 )
         return sorted(entries, key=lambda e: (e["mtime"], e["name"]), reverse=True)
 
+    def _index(self) -> dict[str, Path]:
+        """The captures by name. Links and hidden files do not count."""
+        with os.scandir(self.root) as scan:
+            return {
+                entry.name: self.root / entry.name
+                for entry in scan
+                if not entry.name.startswith(".") and entry.is_file(follow_symlinks=False)
+            }
+
     def path(self, name: str) -> Path:
-        """Resolve a file name; anything that is not a plain capture does not exist."""
-        path = self.root / name
-        if (
-            not name
-            or name.startswith(".")
-            or any(c in name for c in "/\\:\0")
-            or path.is_symlink()
-            or not path.is_file()
-        ):
-            raise FileNotFoundError(name)
+        """Find a capture by name.
+
+        Requested names are only compared with what is in the folder and never become part
+        of a path, so no name can lead outside of it.
+        """
+        path = self._index().get(name)
+        if path is None:
+            raise FileNotFoundError("No such capture")
         return path
 
-    def delete(self, name: str) -> None:
-        self.path(name).unlink()
-        self._thumb_path(name).unlink(missing_ok=True)
+    def delete(self, names: Iterable[str]) -> int:
+        """Delete captures and return how many there were; missing ones are skipped."""
+        index = self._index()
+        paths = [index[name] for name in dict.fromkeys(names) if name in index]
+        for path in paths:
+            path.unlink(missing_ok=True)
+            self._thumb_path(path).unlink(missing_ok=True)
+        return len(paths)
 
-    def _thumb_path(self, name: str) -> Path:
-        return self.root / THUMB_DIR / f"{name}.jpg"
+    def _thumb_path(self, capture: Path) -> Path:
+        return self.root / THUMB_DIR / f"{capture.name}.jpg"
 
     def thumbnail(self, name: str) -> Path:
         """Path of a cached thumbnail; raises OSError if the file is not a photo."""
         source = self.path(name)
-        thumb = self._thumb_path(name)
+        thumb = self._thumb_path(source)
         with self._thumb_lock:
             if thumb.exists() and thumb.stat().st_mtime >= source.stat().st_mtime:
                 return thumb
@@ -92,7 +104,11 @@ class CaptureStore:
 
     def zip(self, names: Iterable[str]) -> Iterator[bytes]:
         """Stream an uncompressed ZIP without writing it to the SD card first."""
-        paths = [self.path(name) for name in dict.fromkeys(names)]
+        index = self._index()
+        try:
+            paths = [index[name] for name in dict.fromkeys(names)]
+        except KeyError:
+            raise FileNotFoundError("No such capture") from None
         return self._zip(paths)
 
     @staticmethod

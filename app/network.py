@@ -49,7 +49,8 @@ def _nmcli(*args: str, timeout: int = 15) -> tuple[int, str, str]:
 def _change(*args: str, timeout: int = 15) -> None:
     code, _, error = _nmcli(*args, timeout=timeout)
     if code != 0:
-        logger.error("nmcli %s failed: %s", " ".join(args[:3]), error)
+        # Never log the arguments: they can contain a Wi-Fi password.
+        logger.error("NetworkManager refused a change (exit code %d)", code)
         raise NetworkError(error or "NetworkManager reported an error")
 
 

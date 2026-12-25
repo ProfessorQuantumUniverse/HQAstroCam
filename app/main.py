@@ -229,14 +229,7 @@ def create_app(captures: Path | None = None) -> FastAPI:
 
     @app.post("/api/files/delete")
     def delete_files(body: NamesBody) -> dict[str, int]:
-        deleted = 0
-        for name in body.names:
-            try:
-                store.delete(name)
-                deleted += 1
-            except FileNotFoundError:
-                continue  # already gone, which is what the user wanted
-        return {"deleted": deleted}
+        return {"deleted": store.delete(body.names)}
 
     @app.post("/api/files/zip")
     async def zip_files(request: Request) -> StreamingResponse:
@@ -253,10 +246,11 @@ def create_app(captures: Path | None = None) -> FastAPI:
 
     @app.get("/api/files/{name}")
     def get_file(name: str, download: bool = False) -> FileResponse:
+        path = store.path(name)
         return FileResponse(
-            store.path(name),
-            filename=name,
-            media_type=media_type(name),
+            path,
+            filename=path.name,
+            media_type=media_type(path.name),
             content_disposition_type="attachment" if download else "inline",
         )
 
@@ -272,7 +266,8 @@ def create_app(captures: Path | None = None) -> FastAPI:
 
     @app.delete("/api/files/{name}")
     def delete_file(name: str) -> dict[str, str]:
-        store.delete(name)
+        if not store.delete([name]):
+            raise HTTPException(404, "File not found")
         return {"deleted": name}
 
     # -- Network ------------------------------------------------------------------
