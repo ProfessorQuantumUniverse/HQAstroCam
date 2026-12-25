@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first night | HQAstroCam</title>
+<meta name="description" content="Step by step from focusing the Raspberry Pi HQ Camera on a star to a stacked astrophoto with HQAstroCam.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/HQAstroCam/docs/first-night.html">
+<meta name="theme-color" content="#030407">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/HQAstroCam/docs/first-night.html">
+<meta property="og:title" content="Your first night | HQAstroCam">
+<meta property="og:description" content="Step by step from focusing the Raspberry Pi HQ Camera on a star to a stacked astrophoto with HQAstroCam.">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/HQAstroCam/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body class="docs">
+<header class="top">
+<a class="brand" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>HQAstroCam</a>
+<a href="../docs/">Docs</a>
+<a class="wide" href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/releases/latest">Download</a>
+<a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">GitHub</a>
+</header>
+<div class="doc-head"><img src="../img/photo-1300.webp" alt="" width="1300" height="1300"><div><h1>Your first night</h1><p>A clear sky, a tripod and an hour are enough.</p></div></div>
+<div class="doc-body">
+<nav class="side" aria-label="Documentation"><a href="./">Install and connect</a><a href="first-night.html" aria-current=page>Your first night</a><a href="settings.html">Settings and shortcuts</a><a href="help.html">Help and API</a></nav>
+<main><article>
+<h2>Focus first</h2>
+<p>Nothing matters more. Choose <strong>Moon &amp; planets</strong> or point at a bright star, zoom to 4× or 8× and turn on the focus meter. Turn the lens slowly until the value stops rising, go slightly past the best point and come back.</p>
+<figure><img src="../img/ui-focus.webp" width="1600" height="1000" loading="lazy" alt="Live view of the Moon at 4 times zoom with the focus meter at 97 percent"><figcaption>The focus meter compares each frame with the sharpest one so far. Demo mode with a photo of the Moon.</figcaption></figure>
+<h2>Frame the target</h2>
+<p>Go back to 1× and choose <strong>Deep sky</strong> or <strong>Milky Way</strong>. Fast live view brightens a short exposure, so you do not have to wait 30 seconds for every change. Photos always use the full exposure.</p>
+<h2>Take light frames</h2>
+<p>Choose <strong>Sequence</strong> and the type <strong>Light</strong>, turn on <strong>Save RAW</strong> and start. More frames mean less noise: four times as many halve it.</p>
+<figure><img src="../img/ui-main.webp" width="1600" height="1000" loading="lazy" alt="HQAstroCam showing the full Moon with histogram and exposure controls"><figcaption>The histogram should not touch the right edge, or bright parts are lost.</figcaption></figure>
+<h2>Take the calibration frames</h2>
+<div class="scroll"><table>
+<tr><th>Dark</th><td>Cap on, same exposure and gain as the lights. 10 to 20 frames remove hot pixels.</td></tr>
+<tr><th>Flat</th><td>An evenly lit surface, same focus. They remove dust and dark corners.</td></tr>
+<tr><th>Bias</th><td>Cap on, shortest exposure. They remove the readout pattern.</td></tr>
+</table></div>
+<p>Darks alone already help a lot. The files carry their type in the name, so stacking software can sort them.</p>
+<h2>Stack</h2>
+<p>Open <strong>Captures</strong>, select everything and download the ZIP. Load it into <a href="https://siril.org/">Siril</a> or <a href="https://github.com/deepskystacker/DSS">DeepSkyStacker</a>.</p>
+<h2>For the Moon and planets, film</h2>
+<p>Air turbulence blurs most moments and spares a few. Choose <strong>Lucky imaging</strong> and record a video of a minute or two. Software such as AutoStakkert picks the sharpest frames and stacks them.</p>
+</article></main>
+</div>
+<div class="end"><footer>
+<p>Made by Lorenzo Bay-Müller. Free software under the GPL 3.0. Moon map and elevation data: NASA’s Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Star positions: Hipparcos catalogue via d3-celestial. Not affiliated with NASA or Raspberry Pi.</p>
+<nav><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/issues">Report a problem</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a></nav>
+</footer>
+</div>
+<script type="module" src="../js/copy.js"></script>
+</body>
+</html>

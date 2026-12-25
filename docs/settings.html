@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings and shortcuts | HQAstroCam</title>
+<meta name="description" content="All HQAstroCam controls explained with starting values for the Moon, planets, the Milky Way and deep sky.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/HQAstroCam/docs/settings.html">
+<meta name="theme-color" content="#030407">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/HQAstroCam/docs/settings.html">
+<meta property="og:title" content="Settings and shortcuts | HQAstroCam">
+<meta property="og:description" content="All HQAstroCam controls explained with starting values for the Moon, planets, the Milky Way and deep sky.">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/HQAstroCam/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body class="docs">
+<header class="top">
+<a class="brand" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>HQAstroCam</a>
+<a href="../docs/">Docs</a>
+<a class="wide" href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/releases/latest">Download</a>
+<a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">GitHub</a>
+</header>
+<div class="doc-head"><img src="../img/photo-1300.webp" alt="" width="1300" height="1300"><div><h1>Settings and shortcuts</h1><p>What each control does, and where to start.</p></div></div>
+<div class="doc-body">
+<nav class="side" aria-label="Documentation"><a href="./">Install and connect</a><a href="first-night.html">Your first night</a><a href="settings.html" aria-current=page>Settings and shortcuts</a><a href="help.html">Help and API</a></nav>
+<main><article>
+<h2>Presets</h2>
+<div class="scroll"><table>
+<tr><th>Preset</th><th>Exposure</th><th>Gain</th></tr>
+<tr><td>Deep sky</td><td>30 s</td><td>8</td></tr>
+<tr><td>Milky Way</td><td>15 s</td><td>16</td></tr>
+<tr><td>Moon &amp; planets</td><td>10 ms</td><td>2</td></tr>
+<tr><td>Lucky imaging</td><td>10 ms</td><td>6</td></tr>
+</table></div>
+<p>Presets are starting points. Change what you like and keep the result with <strong>Save current</strong>.</p>
+<p>Without tracking, stars turn into trails. As a rule of thumb, divide 90 by the focal length in millimetres to get the longest exposure in seconds: about 15 s with a 6 mm lens, 5 to 6 s with 16 mm.</p>
+<h2>Controls</h2>
+<div class="scroll"><table>
+<tr><th>Exposure</th><td>From 100 µs to 200 s. Type values such as <code>1/250</code>, <code>10 ms</code> or <code>30</code>.</td></tr>
+<tr><th>Gain</th><td>Amplifies signal and noise alike. Raise it only when a longer exposure would trail or saturate.</td></tr>
+<tr><th>Fast live view</th><td>Limits the live view to half a second and brightens it. Photos are not affected.</td></tr>
+<tr><th>White balance</th><td>Fix it for a series, so that all frames match.</td></tr>
+<tr><th>Save RAW</th><td>Adds a DNG from the same exposure. Use it for everything you want to stack.</td></tr>
+</table></div>
+<h2>Keyboard</h2>
+<div class="scroll"><table>
+<tr><th><kbd>Space</kbd></th><td>Shutter</td></tr>
+<tr><th><kbd>Z</kbd></th><td>Zoom</td></tr>
+<tr><th><kbd>F</kbd></th><td>Focus meter</td></tr>
+<tr><th><kbd>H</kbd></th><td>Histogram</td></tr>
+<tr><th><kbd>R</kbd></th><td>Reticle</td></tr>
+<tr><th><kbd>N</kbd></th><td>Night vision</td></tr>
+<tr><th><kbd>G</kbd></th><td>Captures</td></tr>
+</table></div>
+<h2>Video</h2>
+<p>1080p at up to 50 fps from the whole sensor width, or up to 100 fps with a cropped sensor. The crop is no loss for planets, which are small anyway.</p>
+</article></main>
+</div>
+<div class="end"><footer>
+<p>Made by Lorenzo Bay-Müller. Free software under the GPL 3.0. Moon map and elevation data: NASA’s Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Star positions: Hipparcos catalogue via d3-celestial. Not affiliated with NASA or Raspberry Pi.</p>
+<nav><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/issues">Report a problem</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a></nav>
+</footer>
+</div>
+<script type="module" src="../js/copy.js"></script>
+</body>
+</html>

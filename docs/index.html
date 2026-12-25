@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install and connect | HQAstroCam</title>
+<meta name="description" content="Install HQAstroCam on a Raspberry Pi 4 or 5 with the HQ Camera and connect at home or through its own hotspot.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/HQAstroCam/docs/">
+<meta name="theme-color" content="#030407">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/HQAstroCam/docs/">
+<meta property="og:title" content="Install and connect | HQAstroCam">
+<meta property="og:description" content="Install HQAstroCam on a Raspberry Pi 4 or 5 with the HQ Camera and connect at home or through its own hotspot.">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/HQAstroCam/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body class="docs">
+<header class="top">
+<a class="brand" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>HQAstroCam</a>
+<a href="../docs/">Docs</a>
+<a class="wide" href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/releases/latest">Download</a>
+<a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">GitHub</a>
+</header>
+<div class="doc-head"><img src="../img/photo-1300.webp" alt="" width="1300" height="1300"><div><h1>Install and connect</h1><p>From an empty SD card to a live picture.</p></div></div>
+<div class="doc-body">
+<nav class="side" aria-label="Documentation"><a href="./" aria-current=page>Install and connect</a><a href="first-night.html">Your first night</a><a href="settings.html">Settings and shortcuts</a><a href="help.html">Help and API</a></nav>
+<main><article>
+<h2>What you need</h2>
+<div class="scroll"><table>
+<tr><th>Computer</th><td>Raspberry Pi 4 or 5, 4 GB or more recommended</td></tr>
+<tr><th>Camera</th><td>Raspberry Pi High Quality Camera (IMX477)</td></tr>
+<tr><th>Optics</th><td>A C or CS-mount lens, for example 6 mm for wide fields or 16 mm, or a telescope with a C-mount adapter</td></tr>
+<tr><th>System</th><td>Raspberry Pi OS, Bookworm or Trixie, 64-bit recommended</td></tr>
+</table></div>
+<p>Other cameras that <code>picamera2</code> supports should work too, because HQAstroCam reads the limits from the sensor. The HQ Camera is the one it is made for.</p>
+<h2>Install</h2>
+<p>On the Raspberry Pi, or over SSH:</p>
+<div class="code"><pre>sudo apt install -y git
+git clone https://github.com/ProfessorQuantumUniverse/HQAstroCam.git
+cd HQAstroCam
+sudo bash install.sh
+sudo reboot</pre></div>
+<p>The installer sets up the camera, the hotspot and a service that starts with the Pi. At the end it prints the hotspot password.</p>
+<h3>Choose the hotspot name and password</h3>
+<div class="code"><pre>sudo ASTROCAM_SSID="MySkyPi" ASTROCAM_HOTSPOT_PW="my_secure_password" bash install.sh</pre></div>
+<p>The password needs at least 8 characters. Without these settings the network is called <code>HQAstroCam</code> and gets a random password.</p>
+<h2>Connect</h2>
+<h3>At home</h3>
+<p>Use Ethernet or your Wi-Fi and open <code>http://&lt;your-pi-ip&gt;:8080</code>.</p>
+<h3>In the field</h3>
+<p>If the Pi finds no known network, it opens its hotspot after about half a minute. Join it with your phone and open <code>http://10.42.0.1:8080</code>. The password is also in <code>/etc/astrocam.conf</code> and in the app under Connection, where you can switch networks.</p>
+<p class="warn"><strong>There is no login.</strong> Everyone in the same network can operate the camera, see the hotspot password and shut down the Pi. Use it in your own network and never expose it to the internet.</p>
+<h2>Update</h2>
+<div class="code"><pre>cd HQAstroCam
+git pull
+sudo bash install.sh</pre></div>
+<p>Captures, settings and the hotspot password are kept.</p>
+</article></main>
+</div>
+<div class="end"><footer>
+<p>Made by Lorenzo Bay-Müller. Free software under the GPL 3.0. Moon map and elevation data: NASA’s Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Star positions: Hipparcos catalogue via d3-celestial. Not affiliated with NASA or Raspberry Pi.</p>
+<nav><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/issues">Report a problem</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a></nav>
+</footer>
+</div>
+<script type="module" src="../js/copy.js"></script>
+</body>
+</html>

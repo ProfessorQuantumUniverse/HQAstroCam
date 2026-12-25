@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help and API | HQAstroCam</title>
+<meta name="description" content="Troubleshooting for HQAstroCam on the Raspberry Pi, and its HTTP API for your own scripts.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/HQAstroCam/docs/help.html">
+<meta name="theme-color" content="#030407">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/HQAstroCam/docs/help.html">
+<meta property="og:title" content="Help and API | HQAstroCam">
+<meta property="og:description" content="Troubleshooting for HQAstroCam on the Raspberry Pi, and its HTTP API for your own scripts.">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/HQAstroCam/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body class="docs">
+<header class="top">
+<a class="brand" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>HQAstroCam</a>
+<a href="../docs/">Docs</a>
+<a class="wide" href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/releases/latest">Download</a>
+<a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">GitHub</a>
+</header>
+<div class="doc-head"><img src="../img/photo-1300.webp" alt="" width="1300" height="1300"><div><h1>Help and API</h1><p>When something does not work, or when you want to build on it.</p></div></div>
+<div class="doc-body">
+<nav class="side" aria-label="Documentation"><a href="./">Install and connect</a><a href="first-night.html">Your first night</a><a href="settings.html">Settings and shortcuts</a><a href="help.html" aria-current=page>Help and API</a></nav>
+<main><article>
+<h2>“Camera not available”</h2>
+<p>Check the ribbon cable, then ask the system:</p>
+<div class="code"><pre>rpicam-hello --list-cameras</pre></div>
+<p>If no camera is listed, <code>/boot/firmware/config.txt</code> needs <code>camera_auto_detect=1</code> or <code>dtoverlay=imx477</code>, followed by a reboot.</p>
+<h2>“Low voltage”</h2>
+<p>The power supply or USB cable is too weak. That leads to crashes during long sessions.</p>
+<h2>Anything else</h2>
+<p>The log usually tells:</p>
+<div class="code"><pre>journalctl -u astrocam -e
+sudo systemctl restart astrocam</pre></div>
+<p>Still stuck? <a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/issues">Open an issue</a> and paste the log. Captures are in <code>/var/lib/astrocam/captures</code>.</p>
+<h2>Control it from a script</h2>
+<p>Everything the interface does goes through an HTTP API. A capture starts at once, and you follow it through the status.</p>
+<div class="code"><pre>curl -X POST http://10.42.0.1:8080/api/capture \
+  -H "Content-Type: application/json" \
+  -d '{"type": "light", "count": 20, "raw": true}'
+curl http://10.42.0.1:8080/api/status</pre></div>
+<div class="scroll"><table>
+<tr><th><code>POST /api/capture</code></th><td>Take one or more frames</td></tr>
+<tr><th><code>POST /api/capture/cancel</code></th><td>Stop the running series</td></tr>
+<tr><th><code>GET /api/status</code></th><td>State, progress and last file</td></tr>
+<tr><th><code>POST /api/settings</code></th><td>Exposure, gain and the rest</td></tr>
+<tr><th><code>GET /stream</code></th><td>Live view as MJPEG</td></tr>
+<tr><th><code>GET /api/files</code></th><td>List of captures</td></tr>
+</table></div>
+<p>The full reference runs on your own Pi at <code>http://&lt;your-pi-ip&gt;:8080/docs</code>.</p>
+<h2>Try it without a Pi</h2>
+<p>On any computer with Python 3.11 or newer, HQAstroCam starts in demo mode with a simulated sky.</p>
+<div class="code"><pre>pip install -r requirements-dev.txt
+uvicorn app.main:app --reload</pre></div>
+</article></main>
+</div>
+<div class="end"><footer>
+<p>Made by Lorenzo Bay-Müller. Free software under the GPL 3.0. Moon map and elevation data: NASA’s Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Star positions: Hipparcos catalogue via d3-celestial. Not affiliated with NASA or Raspberry Pi.</p>
+<nav><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/issues">Report a problem</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a></nav>
+</footer>
+</div>
+<script type="module" src="../js/copy.js"></script>
+</body>
+</html>

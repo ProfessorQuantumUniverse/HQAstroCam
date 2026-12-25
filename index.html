@@ -1,409 +1,109 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HQAstroCam: astrophotography with the Raspberry Pi HQ Camera</title>
-    <meta name="description" content="Free, open-source astrophotography software for the Raspberry Pi HQ Camera (IMX477). Long exposures, RAW sequences, lucky imaging and a red night vision mode, controlled from your phone's browser.">
-    <link rel="canonical" href="https://professorquantumuniverse.github.io/HQAstroCam/">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://professorquantumuniverse.github.io/HQAstroCam/">
-    <meta property="og:title" content="HQAstroCam: astrophotography with the Raspberry Pi HQ Camera">
-    <meta property="og:description" content="Turn a Raspberry Pi into a standalone astro camera with long exposures, RAW sequences and lucky imaging.">
-    <meta property="og:image" content="https://raw.githubusercontent.com/ProfessorQuantumUniverse/HQAstroCam/main/assets/Banner_option2.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"SoftwareApplication","name":"HQAstroCam","applicationCategory":"MultimediaApplication","operatingSystem":"Raspberry Pi OS","license":"https://www.gnu.org/licenses/gpl-3.0","url":"https://professorquantumuniverse.github.io/HQAstroCam/","author":{"@type":"Person","name":"Lorenzo Bay-Müller"},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
-    </script>
-    <!-- Google Fonts: Space Grotesk for headings, Inter for clean text -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-    
-    <style>
-        :root {
-            --primary: #f87171; /* Astro Red for Night Vision aesthetic */
-            --bg: #030712; /* Deep Space Black */
-            --glass: rgba(17, 24, 39, 0.6);
-            --border: rgba(255, 255, 255, 0.08);
-            --text-main: #f3f4f6;
-            --text-muted: #9ca3af;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: var(--bg);
-            color: var(--text-main);
-            line-height: 1.6;
-            overflow-x: hidden;
-        }
-
-        /* Animated Starfield Background */
-        #starfield {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: -1;
-            pointer-events: none;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 2rem;
-        }
-
-        nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1.5rem 0;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .logo {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 1.5rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: #fff;
-            text-decoration: none;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 2rem;
-        }
-
-        .nav-links a {
-            color: var(--text-main);
-            text-decoration: none;
-            font-weight: 600;
-            transition: color 0.3s ease;
-        }
-
-        .nav-links a:hover {
-            color: var(--primary);
-        }
-
-        /* Hero Section */
-        header {
-            text-align: center;
-            padding: 8rem 0 5rem;
-        }
-
-        .badge {
-            display: inline-block;
-            background: rgba(248, 113, 113, 0.1);
-            color: var(--primary);
-            padding: 0.5rem 1.2rem;
-            border-radius: 50px;
-            font-size: 0.875rem;
-            font-weight: 600;
-            margin-bottom: 1.5rem;
-            border: 1px solid rgba(248, 113, 113, 0.2);
-            backdrop-filter: blur(4px);
-        }
-
-        h1 {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 5rem;
-            line-height: 1.1;
-            margin-bottom: 1.5rem;
-            background: linear-gradient(to right, #ffffff, #9ca3af);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .subtitle {
-            font-size: 1.25rem;
-            color: var(--text-muted);
-            max-width: 650px;
-            margin: 0 auto 3rem;
-        }
-
-        .btn-group {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-        }
-
-        .btn {
-            display: inline-block;
-            padding: 1rem 2.5rem;
-            border-radius: 8px;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.3s ease;
-            font-family: 'Space Grotesk', sans-serif;
-            cursor: pointer;
-            font-size: 1.1rem;
-        }
-
-        .btn-primary {
-            background-color: var(--primary);
-            color: #fff;
-            box-shadow: 0 0 20px rgba(248, 113, 113, 0.3);
-        }
-
-        .btn-primary:hover {
-            background-color: #ef4444;
-            box-shadow: 0 0 35px rgba(248, 113, 113, 0.6);
-            transform: translateY(-3px);
-        }
-
-        .btn-secondary {
-            background-color: var(--glass);
-            color: var(--text-main);
-            border: 1px solid var(--border);
-            backdrop-filter: blur(10px);
-        }
-
-        .btn-secondary:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-            transform: translateY(-3px);
-        }
-
-        /* Features Section */
-        .features {
-            padding: 5rem 0;
-        }
-
-        .section-title {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 2.5rem;
-            text-align: center;
-            margin-bottom: 4rem;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 2rem;
-        }
-
-        /* Glassmorphism Cards */
-        .card {
-            background: var(--glass);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 2.5rem;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-
-        .card:hover {
-            transform: translateY(-8px);
-            border-color: rgba(248, 113, 113, 0.4);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-        }
-
-        .card-icon {
-            font-size: 2.5rem;
-            margin-bottom: 1.5rem;
-        }
-
-        .card h3 {
-            font-family: 'Space Grotesk', sans-serif;
-            font-size: 1.4rem;
-            margin-bottom: 1rem;
-        }
-
-        .card p {
-            color: var(--text-muted);
-            font-size: 1rem;
-        }
-
-        /* Terminal Window for Quick Install */
-        .terminal-container {
-            max-width: 800px;
-            margin: 5rem auto;
-            background: rgba(15, 23, 42, 0.8);
-            border-radius: 12px;
-            border: 1px solid #1e293b;
-            overflow: hidden;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(10px);
-        }
-
-        .terminal-header {
-            background: #1e293b;
-            padding: 0.8rem 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-
-        .dot {
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-        }
-
-        .dot.red { background: #ff5f56; }
-        .dot.yellow { background: #ffbd2e; }
-        .dot.green { background: #27c93f; }
-
-        .terminal-body {
-            padding: 2rem;
-            font-family: 'Courier New', Courier, monospace;
-            color: #38bdf8;
-            font-size: 1.05rem;
-            line-height: 1.7;
-            overflow-x: auto;
-        }
-
-        .terminal-body .command { color: #f8fafc; }
-        .terminal-body .comment { color: #64748b; }
-        .terminal-body .highlight { color: #f87171; }
-
-        /* Footer */
-        footer {
-            text-align: center;
-            padding: 3rem 0;
-            border-top: 1px solid var(--border);
-            margin-top: 5rem;
-            color: var(--text-muted);
-        }
-
-        footer p { margin-bottom: 0.5rem; }
-        footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
-        footer a:hover { text-decoration: underline; }
-
-        /* Responsive Design */
-        @media (max-width: 768px) {
-            h1 { font-size: 3rem; }
-            .nav-links { display: none; }
-            .btn-group { flex-direction: column; }
-            .terminal-body { font-size: 0.9rem; padding: 1.5rem; }
-            header { padding: 5rem 0 3rem; }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HQAstroCam: astrophotography with the Raspberry Pi HQ Camera</title>
+<meta name="description" content="Free, open-source astrophotography software for the Raspberry Pi HQ Camera (IMX477): long exposures, RAW sequences, lucky imaging and a red night vision mode, controlled from your phone.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/HQAstroCam/">
+<meta name="theme-color" content="#030407">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/HQAstroCam/">
+<meta property="og:title" content="HQAstroCam: astrophotography with the Raspberry Pi HQ Camera">
+<meta property="og:description" content="Free, open-source astrophotography software for the Raspberry Pi HQ Camera (IMX477): long exposures, RAW sequences, lucky imaging and a red night vision mode, controlled from your phone.">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/HQAstroCam/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"HQAstroCam","applicationCategory":"MultimediaApplication","operatingSystem":"Raspberry Pi OS","softwareVersion":"3.0.0","license":"https://www.gnu.org/licenses/gpl-3.0","url":"https://professorquantumuniverse.github.io/HQAstroCam/","downloadUrl":"https://github.com/ProfessorQuantumUniverse/HQAstroCam/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Lorenzo Bay-Müller"}}
+</script>
+<link rel="modulepreload" href="js/vendor/three.module.min.js">
+<link rel="modulepreload" href="js/vendor/three.core.min.js">
 </head>
 <body>
-
-    <!-- Dynamic Starfield Background -->
-    <canvas id="starfield"></canvas>
-
-    <div class="container">
-        <!-- Navigation -->
-        <nav>
-            <a href="#" class="logo">🔭 HQAstroCam</a>
-            <div class="nav-links">
-                <a href="#features">Features</a>
-                <a href="#install">Install</a>
-                <a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam" target="_blank">GitHub</a>
-            </div>
-        </nav>
-
-        <!-- Hero Section -->
-        <header>
-            <div class="badge">🚀 Compatible with Raspberry Pi 4 & 5</div>
-            <h1>Gateway to the Stars.</h1>
-            <p class="subtitle">Turn your Raspberry Pi and HQ Camera (IMX477) into a fully self-contained, night-vision-friendly astrophotography rig. Built with the modern libcamera stack.</p>
-            <div class="btn-group">
-                <a href="#install" class="btn btn-primary">Quick Install</a>
-                <a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam" target="_blank" class="btn btn-secondary">View on GitHub</a>
-            </div>
-        </header>
-
-        <img src="https://raw.githubusercontent.com/ProfessorQuantumUniverse/HQAstroCam/main/assets/main_ui.png" alt="HQAstroCam in the browser with live view, histogram and exposure controls (demo mode)" width="1440" height="900" style="width:100%;height:auto;border-radius:12px;border:1px solid var(--border)">
-
-        <!-- Features Grid -->
-        <section id="features" class="features">
-            <h2 class="section-title">Engineered for the Dark Sky</h2>
-            <div class="grid">
-                <div class="card">
-                    <div class="card-icon">🔴</div>
-                    <h3>Night-Vision UI</h3>
-                    <p>One tap turns the whole interface, live view included, <strong>purely red</strong>, so your eyes stay dark-adapted.</p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">📡</div>
-                    <h3>Zero-Config Hotspot</h3>
-                    <p>No router? No problem. It automatically broadcasts a Wi-Fi hotspot out in the wild if no known network is found.</p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">📸</div>
-                    <h3>Uncompressed RAW</h3>
-                    <p>Extract every photon. Take <strong>sequences of RAW (DNG)</strong> lights, darks, flats and bias frames at full 12.3MP resolution, ready for stacking.</p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">🎥</div>
-                    <h3>Lucky Imaging</h3>
-                    <p>Record high-framerate H.264 MP4 videos (1080p at 50 fps, cropped up to 100 fps) to "beat the seeing" for stunning planetary and lunar stacking workflows.</p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">⏳</div>
-                    <h3>Long Exposures</h3>
-                    <p>Take full manual control with native support for shutter speeds ranging from a rapid 100µs all the way up to <strong>200 seconds</strong>.</p>
-                </div>
-                <div class="card">
-                    <div class="card-icon">🌌</div>
-                    <h3>Astro-Presets</h3>
-                    <p>Forget manual tweaking in the dark. Presets for deep sky, Moon and planets, Milky Way and lucky imaging, plus your own. A focus meter and sensor zoom get the stars sharp.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Installation Terminal -->
-        <section id="install">
-            <h2 class="section-title">Get Started in Minutes</h2>
-            <div class="terminal-container">
-                <div class="terminal-header">
-                    <div class="dot red"></div>
-                    <div class="dot yellow"></div>
-                    <div class="dot green"></div>
-                </div>
-                <div class="terminal-body">
-                    <span class="comment"># 1. SSH into your Raspberry Pi running Raspberry Pi OS (Bookworm or Trixie)</span><br>
-                    <span class="comment"># 2. Clone the repository and run the automated installer</span><br><br>
-                    
-                    <span class="command">git clone https://github.com/ProfessorQuantumUniverse/HQAstroCam.git</span><br>
-                    <span class="command">cd HQAstroCam</span><br>
-                    <span class="command">sudo bash install.sh</span><br><br>
-                    
-                    <span class="comment"># 3. Once finished, reboot your Pi</span><br>
-                    <span class="command">sudo reboot</span><br><br>
-                    
-                    <span class="comment"># 🚀 HQAstroCam is now running in the background!</span><br>
-                    <span class="comment"># Access it via browser at: <span class="highlight">http://&lt;your-pi-ip&gt;:8080</span></span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Footer -->
-        <footer>
-            <p>Made with ❤️ and 🔭 for the Astrophotography Community</p>
-            <p>© 2026 <a href="https://github.com/ProfessorQuantumUniverse" target="_blank">Lorenzo Bay-Müller</a>. Open Source under GPL-3.0 License.</p>
-        </footer>
-    </div>
-
-    <!-- JavaScript for Interactive Starfield Background -->
-    <script>
-        const canvas = document.getElementById('starfield');
-        const ctx = canvas.getContext('2d');
-        let width, height;
-        let stars =[];
-
-        function resize() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            canvas.width = width;
-            canvas.height = height;
-            initStars();
-        }
-
-        function initStars() {
-            stars =
+<canvas id="sky" aria-hidden="true"></canvas>
+<header class="top">
+<a class="brand" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></svg>HQAstroCam</a>
+<a href="docs/">Docs</a>
+<a class="wide" href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/releases/latest">Download</a>
+<a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">GitHub</a>
+</header>
+<main>
+<section class="step" data-step><div>
+<h1>Shoot the Moon with a Raspberry Pi</h1>
+<p>HQAstroCam turns a Raspberry Pi and its HQ Camera into an astro camera that you run from your phone.</p>
+<div class="row"><a class="button main" href="#install">Install it</a><a class="button" href="docs/">Read the docs</a></div>
+</div></section>
+<section class="step" data-step><div>
+<h2>This is the Moon NASA measured</h2>
+<p>Every crater here comes from the Lunar Reconnaissance Orbiter, which has been mapping the Moon from orbit since 2009.</p>
+</div></section>
+<section class="step" data-step><div>
+<h2>This half was shot with a Raspberry Pi</h2>
+<p>The same Moon, photographed from the ground by Lorenzo Bay-Müller: a TAL-1 telescope, a home-built GoTo mount and the <strong>Raspberry Pi HQ Camera</strong>.</p>
+<label class="compare" for="wipe"><span><b>NASA map</b><b>HQ Camera</b></span>
+<input id="wipe" type="range" min="0" max="100" value="50" aria-label="Share of the Moon shown as the photograph"></label>
+</div></section>
+<section class="step" data-step><div>
+<h2>A small camera with a big appetite for light</h2>
+<p>The HQ Camera takes C and CS-mount lenses, or sits directly on a telescope. HQAstroCam gives you full manual control of it.</p>
+<dl class="facts"><dt>megapixels, as JPEG and RAW</dt><dd>12.3</dd><dt>longest single exposure</dt><dd>200 s</dd><dt>video for lucky imaging</dt><dd>100 fps</dd></dl>
+</div></section>
+<section class="step" data-step><div>
+<h2>Take it apart</h2>
+<p>Light enters the lens, passes the adapter and lands on a Sony IMX477 sensor smaller than a fingernail. Each pixel is 1.55 µm wide.</p>
+<p>Unscrew the lens and the telescope takes its place.</p>
+</div></section>
+<section class="step" data-step><div>
+<h2>One frame is mostly noise</h2>
+<p>Faint light drowns in the grain of a single exposure. So you take many: HQAstroCam shoots whole <strong>sequences</strong> of light, dark, flat and bias frames on its own.</p>
+</div></section>
+<section class="step" data-step><div>
+<h2>Twelve frames show the Moon</h2>
+<p>Stacked, the detail stays and the noise averages out, here to <strong>less than a third</strong>. Download the series as a ZIP and stack it in Siril or DeepSkyStacker.</p>
+<p class="note">Illustration: a crop of the photo above around the crater Copernicus, with noise added.</p>
+</div></section>
+<section class="step" data-step><div>
+<h2>The whole camera in your browser</h2>
+<p>Live view, exposure, presets, captures. Nothing to install on the phone, no account and no cloud. Without Wi-Fi, the Pi opens <strong>its own hotspot</strong>.</p>
+</div></section>
+<section class="step" data-step><div>
+<h2>Focus by number, not by squinting</h2>
+<p>Zoom up to 8× straight from the sensor and turn the lens. The focus meter compares every frame with the best one so far. At 100 %, stop.</p>
+</div></section>
+<section class="step" data-step><div>
+<h2>Then the lights go out</h2>
+<p>Your eyes need about half an hour to get used to the dark, and one white screen ruins it. Night vision turns everything red, <strong>the live view too</strong>.</p>
+</div></section>
+<section class="step last" data-step id="install"><div>
+<h2>The far side is all you will miss</h2>
+<p>It never faces Earth. Everything else up there is waiting. You need a Raspberry Pi 4 or 5, the HQ Camera and a lens.</p>
+<div class="code"><pre>sudo apt install -y git
+git clone https://github.com/ProfessorQuantumUniverse/HQAstroCam.git
+cd HQAstroCam
+sudo bash install.sh
+sudo reboot</pre></div>
+<p>Then open <strong>http://&lt;your-pi-ip&gt;:8080</strong> on any device in the same network.</p>
+<div class="row"><a class="button main" href="docs/">Installation guide</a><a class="button" href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">View on GitHub</a></div>
+</div></section>
+</main>
+<ul id="parts" aria-hidden="true"><li><span>16 mm lens</span></li><li class="below"><span>C-CS adapter</span></li><li><span>Mount</span></li><li class="below"><span>IMX477 sensor</span></li><li><span>Board</span></li></ul>
+<div class="end">
+<h2>Guides for the first clear night</h2>
+<div class="guides">
+<a href="docs/"><h3>Install and connect</h3><p>Hardware, installation, updates, and how to reach the Pi in the field.</p></a>
+<a href="docs/first-night.html"><h3>Your first night</h3><p>From focusing on a star to a finished stack, step by step.</p></a>
+<a href="docs/settings.html"><h3>Settings and shortcuts</h3><p>Every control explained, with starting values for each target.</p></a>
+<a href="docs/help.html"><h3>Help and API</h3><p>Fix common problems, or control the camera from your own scripts.</p></a>
+</div>
+<footer>
+<p>Made by Lorenzo Bay-Müller. Free software under the GPL 3.0. Moon map and elevation data: NASA’s Scientific Visualization Studio, from Lunar Reconnaissance Orbiter data. Star positions: Hipparcos catalogue via d3-celestial. Not affiliated with NASA or Raspberry Pi.</p>
+<nav><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/HQAstroCam/issues">Report a problem</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a></nav>
+</footer>
+</div>
+<script type="module" src="js/scene.js"></script>
+<script type="module" src="js/copy.js"></script>
+</body>
+</html>
