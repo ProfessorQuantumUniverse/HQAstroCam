@@ -1,8 +1,5 @@
-# HQAstroCam – Python dependencies
-# picamera2 must be installed via apt: sudo apt install python3-picamera2
-# or: pip install picamera2  (requires libcamera system libraries)
-fastapi==0.109.2
-uvicorn[standard]==0.27.1
-python-multipart==0.0.31
+# HQAstroCam runtime dependencies (Python 3.11+)
+# picamera2 comes from apt on Raspberry Pi OS: sudo apt install python3-picamera2
+fastapi==0.168.5
+uvicorn==0.58.0
 Pillow==13.0.0
-aiofiles==23.2.1

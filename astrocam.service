@@ -1,7 +1,7 @@
 [Unit]
 Description=HQAstroCam – Raspberry Pi HQ Camera Astrophotography Server
-After=network-online.target
-Wants=network-online.target
+# Not network-online.target: in the field there is no network to wait for.
+After=network.target
 
 [Service]
 Type=simple
@@ -10,13 +10,16 @@ Group=astrocam
 WorkingDirectory=/opt/astrocam
 Environment=PYTHONUNBUFFERED=1
 Environment=ASTROCAM_CAPTURES=/var/lib/astrocam/captures
-StateDirectory=astrocam/captures
+StateDirectory=astrocam astrocam/captures
 StateDirectoryMode=0755
 ExecStart=/opt/astrocam/venv/bin/uvicorn app.main:app \
     --host 0.0.0.0 \
     --port 8080 \
     --workers 1 \
-    --log-level info
+    --no-access-log \
+    --timeout-graceful-shutdown 3
+# Lets a running video be finished properly before the process is killed.
+TimeoutStopSec=20
 Restart=on-failure
 RestartSec=5
 StandardOutput=journal

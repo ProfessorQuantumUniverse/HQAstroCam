@@ -16,10 +16,26 @@ DATA_DIR=${INSTALL_ROOT}/var/lib/astrocam/captures
 SERVICE_FILE=${INSTALL_ROOT}/etc/systemd/system/astrocam.service
 ASTROCAM_USER=astrocam
 PORT=8080
+CONF_FILE=${INSTALL_ROOT}/etc/astrocam.conf
+HOTSPOT_SCRIPT=${INSTALL_ROOT}/usr/local/sbin/astrocam-hotspot
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Generate a random hotspot password if not already set via environment
+# Running the installer again updates the app; settings from the environment win, then
+# the ones from the previous installation.
+saved() { [[ -f $CONF_FILE ]] && sed -n "s/^$1=//p" "$CONF_FILE" | head -n 1 || true; }
+# Read only as root: the file is not readable for anyone else.
+if [[ -r $CONF_FILE ]]; then
+  ASTROCAM_SSID="${ASTROCAM_SSID:-$(saved ASTROCAM_SSID)}"
+  ASTROCAM_HOTSPOT_PW="${ASTROCAM_HOTSPOT_PW:-$(saved ASTROCAM_HOTSPOT_PW)}"
+  ASTROCAM_WIFI_IF="${ASTROCAM_WIFI_IF:-$(saved ASTROCAM_WIFI_IF)}"
+fi
+if [[ -n "${ASTROCAM_HOTSPOT_PW:-}" && ${#ASTROCAM_HOTSPOT_PW} -lt 8 ]]; then
+  echo "ERROR: ASTROCAM_HOTSPOT_PW needs at least 8 characters (WPA2 requirement)"
+  exit 1
+fi
+
+# Generate a random hotspot password if there is none yet
 if [[ -z "${ASTROCAM_HOTSPOT_PW:-}" ]]; then
   # set +o pipefail inside the subshell so that tr's SIGPIPE (exit 141) –
   # caused by head closing the read end of the pipe after 16 bytes – is
@@ -45,28 +61,23 @@ apt-get update -qq
 apt-get install -y --no-install-recommends \
   python3 python3-pip python3-venv \
   python3-picamera2 \
-  libcamera-tools libcamera-apps-lite \
+  rpicam-apps-lite \
   ffmpeg \
   network-manager \
   iproute2 \
-  curl \
-  rsync \
-  libjpeg-dev \
-  zlib1g-dev \
-  libfreetype6-dev \
-  liblcms2-dev \
-  libwebp-dev \
-  libharfbuzz-dev \
-  libfribidi-dev \
-  tcl-dev \
-  tk-dev
+  sudo \
+  rsync
 
 # ── User & directories ────────────────────────────────────────────────────────
 echo "[2/7] Creating user and directories…"
 id -u "$ASTROCAM_USER" &>/dev/null || useradd -r -s /bin/false -G video,dialout "$ASTROCAM_USER"
-# Allow astrocam to manage network via nmcli (sudoers)
+# Exactly the root commands the web interface needs: network, shutdown and restart.
+# !syslog keeps Wi-Fi passwords, which are nmcli arguments, out of the system log.
+rm -f "${INSTALL_ROOT}/etc/sudoers.d/astrocam-network"
 cat > "${INSTALL_ROOT}/etc/sudoers.d/astrocam-network" << 'EOF'
+Defaults:astrocam !syslog
 astrocam ALL=(root) NOPASSWD: /usr/bin/nmcli
+astrocam ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot
 EOF
 chmod 440 "${INSTALL_ROOT}/etc/sudoers.d/astrocam-network"
 
@@ -79,7 +90,10 @@ rsync -a --delete \
   --exclude '.git' \
   --exclude '__pycache__' \
   --exclude '*.pyc' \
-  --exclude 'venv' \
+  --exclude '/venv' \
+  --exclude '/assets' \
+  --exclude '/captures' \
+  --exclude '/tests' \
   "$SCRIPT_DIR/" "$APP_DIR/"
 chown -R "$ASTROCAM_USER:$ASTROCAM_USER" "$APP_DIR"
 
@@ -93,9 +107,7 @@ python3 -m venv --system-site-packages "$APP_DIR/venv"
 }
 "$APP_DIR/venv/bin/pip" install -r "$APP_DIR/requirements.txt" || {
   echo "ERROR: Failed to install Python dependencies"
-  echo "Ensure build dependencies are installed:"
-  echo "  sudo apt-get install -y libjpeg-dev zlib1g-dev libfreetype6-dev \\"
-  echo "    liblcms2-dev libwebp-dev libharfbuzz-dev libfribidi-dev tcl-dev tk-dev"
+  echo "Check the internet connection. Python 3.11 or newer is required (Raspberry Pi OS Bookworm)."
   exit 1
 }
 chown -R "$ASTROCAM_USER:$ASTROCAM_USER" "$APP_DIR/venv"
@@ -123,61 +135,75 @@ fi
 # ── Store configuration ───────────────────────────────────────────────────────
 echo "[6/7] Configuring NetworkManager…"
 # Write config file with the generated/provided credentials
-cat > "${INSTALL_ROOT}/etc/astrocam.conf" << CONF
+install -d "${INSTALL_ROOT}/etc"
+(umask 077; cat > "$CONF_FILE") << CONF
 ASTROCAM_SSID=${ASTROCAM_SSID:-HQAstroCam}
 ASTROCAM_HOTSPOT_PW=${ASTROCAM_HOTSPOT_PW}
 ASTROCAM_WIFI_IF=${ASTROCAM_WIFI_IF:-wlan0}
 CONF
-chmod 600 "${INSTALL_ROOT}/etc/astrocam.conf"
 
 # Secure the config file and grant access to the astrocam user
-chown "$ASTROCAM_USER":"$ASTROCAM_USER" "${INSTALL_ROOT}/etc/astrocam.conf"
-chmod 600 "${INSTALL_ROOT}/etc/astrocam.conf"
+chown "$ASTROCAM_USER":"$ASTROCAM_USER" "$CONF_FILE"
+chmod 600 "$CONF_FILE"
 
 systemctl enable NetworkManager 2>/dev/null || true
 systemctl start  NetworkManager 2>/dev/null || true
 
-# ── Default hotspot on first boot ─────────────────────────────────────────────
-# Create a NetworkManager dispatcher script that enables the hotspot
-# if no other connection is active at boot
+# ── Hotspot when no network is known ─────────────────────────────────────────
+# One script, started at two moments: once after boot (a Pi that finds no network never
+# sees a "down" event) and whenever a connection is lost.
+install -d "$(dirname "$HOTSPOT_SCRIPT")"
+cat > "$HOTSPOT_SCRIPT" << 'HOTSPOT'
+#!/bin/bash
+# Turn on the HQAstroCam hotspot unless a network connection comes up in time.
+# Usage: astrocam-hotspot <seconds to wait>
+setting() { sed -n "s/^$1=//p" /etc/astrocam.conf 2>/dev/null | head -n 1; }
+SSID="$(setting ASTROCAM_SSID)"
+PW="$(setting ASTROCAM_HOTSPOT_PW)"
+WIFI="$(setting ASTROCAM_WIFI_IF)"
+[[ -n "$PW" ]] || exit 0
+
+for ((i = 0; i <= ${1:-10}; i += 5)); do
+  # "connected (externally)", such as loopback, does not count.
+  if nmcli -t -f STATE dev | grep -qx 'connected'; then
+    exit 0
+  fi
+  sleep 5
+done
+exec nmcli dev wifi hotspot ifname "${WIFI:-wlan0}" con-name Hotspot \
+  ssid "${SSID:-HQAstroCam}" password "$PW"
+HOTSPOT
+chmod 755 "$HOTSPOT_SCRIPT"
+
 cat > "${INSTALL_ROOT}/etc/NetworkManager/dispatcher.d/90-astrocam-hotspot" << 'DISPATCHER'
 #!/bin/bash
-# Enable HQAstroCam hotspot when no WiFi/Ethernet connection is available
-IFACE="$1"
-ACTION="$2"
-
-[[ "$ACTION" == "up" ]] && exit 0
-
-# Load configuration
-[[ -f /etc/astrocam.conf ]] && source /etc/astrocam.conf
-SSID="${ASTROCAM_SSID:-HQAstroCam}"
-PW="${ASTROCAM_HOTSPOT_PW:-}"
-WIFI="${ASTROCAM_WIFI_IF:-wlan0}"
-
-if [[ -z "$PW" ]]; then
-    exit 0
-fi
-
-# Check if any connection is active
-ACTIVE=$(nmcli -t -f TYPE,STATE dev | grep -c ':connected$' || true)
-if [[ $ACTIVE -eq 0 ]]; then
-    sleep 10
-    ACTIVE2=$(nmcli -t -f TYPE,STATE dev | grep -c ':connected$' || true)
-    if [[ $ACTIVE2 -eq 0 ]]; then
-        nmcli dev wifi hotspot ifname "$WIFI" ssid "$SSID" password "$PW" 2>/dev/null || true
-    fi
-fi
+# A connection was lost: fall back to the hotspot, without blocking NetworkManager.
+[[ "$2" == "down" ]] || exit 0
+exec systemctl --no-block start astrocam-hotspot.service
 DISPATCHER
-chmod +x "${INSTALL_ROOT}/etc/NetworkManager/dispatcher.d/90-astrocam-hotspot"
+chmod 755 "${INSTALL_ROOT}/etc/NetworkManager/dispatcher.d/90-astrocam-hotspot"
+
+cat > "${INSTALL_ROOT}/etc/systemd/system/astrocam-hotspot.service" << 'UNIT'
+[Unit]
+Description=HQAstroCam hotspot when no network is available
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/astrocam-hotspot 30
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 
 # ── Systemd service ───────────────────────────────────────────────────────────
 echo "[7/7] Installing and enabling systemd service…"
 cp "$SCRIPT_DIR/astrocam.service" "$SERVICE_FILE"
 systemctl daemon-reload
-systemctl enable astrocam.service
-systemctl restart astrocam.service
-
-
+systemctl enable astrocam.service astrocam-hotspot.service
+# Do not wait for it: the camera is often only usable after the reboot.
+systemctl restart --no-block astrocam.service
 
 echo ""
 echo "============================================"
